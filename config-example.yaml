@@ -1,0 +1,20 @@
+# Crypto Prices Tidbyt — local configuration.
+# Copy to config.yaml and fill in your values. config.yaml is gitignored.
+
+# Tidbyt API token — from `pixlet auth` or your Tidbyt account page.
+tidbyt_api_key: "YOUR-TIDBYT-KEY-HERE"
+
+# Tidbyt device ID — from `pixlet devices` or the mobile app's settings.
+tidbyt_device_id: "YOUR-DEVICE-ID"
+
+# Installation ID — any short alphanumeric string (a-z, A-Z, 0-9 only,
+# per Tidbyt's API). Identifies this app on the device so re-pushing
+# replaces the old frame instead of stacking new ones.
+tidbyt_installation_id: "cryptoprices"
+
+# CoinGecko Demo API key — OPTIONAL.
+# The public free tier works without one (~30 req/min); the app polls every
+# 5 minutes so it's well under that. A free Demo key (from
+# coingecko.com/en/api/pricing) raises the rate cap if you ever want to
+# fetch more often.
+coingecko_api_key: ""

@@ -1,0 +1,40 @@
+# cryptoprices — podman kube spec for the push daemon.
+#
+# Start the pod:   podman kube play cryptoprices.yaml
+# Stop the pod:    podman kube down cryptoprices.yaml
+# Replace running: podman kube play --replace cryptoprices.yaml
+# Container logs:  podman logs -f cryptoprices-tidbyt
+# Container shell: podman exec -it cryptoprices-tidbyt /bin/bash
+#
+# The image is built by scripts/build-container.sh, which bakes config.yaml
+# in at build time. No volume mounts or secrets are needed at launch — the
+# pod is self-contained.
+#
+# Override the push cadence by editing PUSH_INTERVAL_S below (seconds).
+# Default 300 = 5 minutes; this stays well under CoinGecko's free tier
+# rate cap. The HTTP module's ttl_seconds also caps fetches lower.
+#
+# Autostart on boot (rootless, per-user):
+#     systemctl --user enable --now podman-restart.service
+#   then on first run:
+#     podman kube play --replace cryptoprices.yaml
+#   That service restarts pods with `restartPolicy: Always` after reboot.
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: cryptoprices
+  labels:
+    app: cryptoprices
+spec:
+  restartPolicy: Always
+  containers:
+    - name: tidbyt
+      image: localhost/cryptoprices:latest
+      env:
+        - name: PUSH_INTERVAL_S
+          value: "300"
+      # No ports exposed — the daemon only initiates outbound HTTPS to
+      # api.coingecko.com and api.tidbyt.com.
+      securityContext:
+        readOnlyRootFilesystem: false  # /tmp/frame.webp is written each cycle
