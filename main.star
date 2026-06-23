@@ -42,7 +42,9 @@ def fetch_prices(api_key):
     if api_key:
         # Demo (free) tier accepts this header on api.coingecko.com.
         headers["x-cg-demo-api-key"] = api_key
+    print("[fetch] GET %s ttl=%d key=%s" % (url, PRICE_TTL_S, "set" if api_key else "unset"))
     r = http.get(url, ttl_seconds = PRICE_TTL_S, headers = headers)
+    print("[fetch] CoinGecko HTTP=%d bytes=%d" % (r.status_code, len(r.body())))
     if r.status_code != 200:
         return {}
     # /coins/markets returns a JSON list; rekey by `id` for lookup.
@@ -51,6 +53,7 @@ def fetch_prices(api_key):
         cid = item.get("id")
         if cid:
             out[cid] = item
+    print("[fetch] CoinGecko coins returned=%d ids=%s" % (len(out), list(out.keys())))
     return out
 
 def _truncate_or_pad(frac, n):
@@ -158,20 +161,22 @@ def main(config):
     for coin_id in COIN_IDS:
         sym = COIN_SYMBOLS.get(coin_id, coin_id[:5].upper())
         info = data.get(coin_id) or {}
-        groups.append(_coin_group(
-            sym,
-            info.get("current_price"),
-            info.get("price_change_percentage_1h_in_currency"),
-            info.get("price_change_percentage_24h_in_currency"),
-        ))
+        price = info.get("current_price")
+        ch_1h = info.get("price_change_percentage_1h_in_currency")
+        ch_24h = info.get("price_change_percentage_24h_in_currency")
+        print("[compute] %s price=%s ch_1h=%s ch_24h=%s" % (sym, price, ch_1h, ch_24h))
+        groups.append(_coin_group(sym, price, ch_1h, ch_24h))
 
     if len(groups) == 0:
+        print("[render] state=PRICES_NA (no coin data)")
         return render.Root(
             child = render.Box(
                 color = "#222222",
                 child = render.Text("PRICES N/A", color = "#FFFFFF", font = "tom-thumb"),
             ),
         )
+
+    print("[render] groups=%d" % len(groups))
 
     return render.Root(
         child = render.Box(

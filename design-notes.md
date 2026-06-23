@@ -119,6 +119,19 @@ The up/down greens and reds are deliberately a step less saturated than EPA red/
 - Push cadence: 5 minutes by default (`PUSH_INTERVAL_S=300` in `cryptoprices.yaml`). Crypto prices move continuously but this is "ambient awareness," not trading data — minute-precision isn't needed.
 - CoinGecko free tier: ~30 calls/min. We use ~12 calls/hour. Headroom 150×.
 
+## Diagnostics
+
+Every render emits a structured trace via Starlark `print()` — Pixlet routes these to stderr and the container loop captures both streams into `podman logs`. Per-render lines:
+
+- `[fetch] GET <url> ttl=<seconds> key=<set|unset>` — the CoinGecko request, with TTL and a non-leaking marker for whether a demo key was sent in the `x-cg-demo-api-key` header.
+- `[fetch] CoinGecko HTTP=<status> bytes=<n>` — response status and body size.
+- `[fetch] CoinGecko coins returned=<n> ids=<list>` — which coins came back; useful when a coin ID gets renamed upstream (the `midnight-3` vs `midnight` lesson from this project) and the affected row goes blank.
+- `[compute] <SYM> price=<usd> ch_1h=<pct> ch_24h=<pct>` — one line per coin, with the values that feed the format helpers and color chooser.
+- `[render] state=PRICES_NA (no coin data)` — when both coins are missing.
+- `[render] groups=<n>` — final group count.
+
+Replay: `podman logs cryptoprices | grep -E '^\[(fetch|compute|render)\]'`, slice by the surrounding `[<iso-ts>] push ok` envelopes from the bash loop. API key is never logged (only "set" / "unset"), so it's safe to share log excerpts.
+
 ## Starlark gotchas hit during development
 
 - **No precision in `%` operator.** Starlark's `%` operator supports the basic conversion characters (`%s`, `%d`, `%f`, etc.) but **not width or precision**, so `"%.4f" % p` errors out at runtime as `unknown conversion %!.(MISSING)`. We format prices and percentages manually via `str(p).split(".")` instead. See `_format_price` and `_format_change`.
